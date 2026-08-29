@@ -25,13 +25,11 @@ export function exportTransactionsToExcel(
 ) {
   const transactionsToExport = filteredTransactions || result.transactions;
 
-  // 1. Transactions Worksheet with sanitized string inputs
+  // 1. Transactions Worksheet with sanitized string inputs (Date, Description, Amount, Raw Text, Notes)
   const transactionRows = transactionsToExport.map((t, idx) => ({
     '#': idx + 1,
     'Date': sanitizeFormulaInjection(t.date),
     'Description': sanitizeFormulaInjection(t.description),
-    'Category': sanitizeFormulaInjection(t.category || 'Uncategorized'),
-    'Type': sanitizeFormulaInjection(t.type.toUpperCase()),
     'Amount ($)': Number(t.amount.toFixed(2)),
     'Original Raw Text': sanitizeFormulaInjection(t.originalDescription || ''),
     'Notes': sanitizeFormulaInjection(t.notes || ''),
@@ -44,10 +42,8 @@ export function exportTransactionsToExcel(
   wsTransactions['!cols'] = [
     { wch: 5 },  // #
     { wch: 14 }, // Date
-    { wch: 40 }, // Description
-    { wch: 18 }, // Category
-    { wch: 12 }, // Type
-    { wch: 14 }, // Amount
+    { wch: 45 }, // Description
+    { wch: 16 }, // Amount ($)
     { wch: 35 }, // Original Raw Text
     { wch: 25 }, // Notes
   ];
@@ -83,32 +79,6 @@ export function exportTransactionsToExcel(
   wsSummary['!cols'] = [{ wch: 30 }, { wch: 25 }];
   XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
 
-  // 3. Category Breakdown Worksheet
-  const categoryMap: Record<string, { count: number; total: number }> = {};
-  transactionsToExport.forEach((t) => {
-    const cat = t.category || 'Uncategorized';
-    if (!categoryMap[cat]) {
-      categoryMap[cat] = { count: 0, total: 0 };
-    }
-    categoryMap[cat].count += 1;
-    categoryMap[cat].total += t.amount;
-  });
-
-  const categoryRows = Object.entries(categoryMap)
-    .sort((a, b) => Math.abs(b[1].total) - Math.abs(a[1].total))
-    .map(([cat, data]) => ({
-      'Category': sanitizeFormulaInjection(cat),
-      'Transaction Count': data.count,
-      'Total Amount ($)': Number(data.total.toFixed(2)),
-      'Share of Purchases (%)': totalDebits > 0 && data.total > 0
-        ? Number(((data.total / totalDebits) * 100).toFixed(1))
-        : 0,
-    }));
-
-  const wsCategories = XLSX.utils.json_to_sheet(categoryRows);
-  wsCategories['!cols'] = [{ wch: 25 }, { wch: 18 }, { wch: 18 }, { wch: 22 }];
-  XLSX.utils.book_append_sheet(wb, wsCategories, 'Category Breakdown');
-
   // Write file
   XLSX.writeFile(wb, fileName);
 }
@@ -117,19 +87,15 @@ export function exportTransactionsToCSV(
   transactions: Transaction[],
   fileName = 'statement_transactions.csv'
 ) {
-  const headers = ['Date', 'Description', 'Category', 'Type', 'Amount', 'Notes'];
+  const headers = ['Date', 'Description', 'Amount', 'Notes'];
   const rows = transactions.map((t) => {
     const safeDesc = sanitizeFormulaInjection(t.description || '').replace(/"/g, '""');
-    const safeCategory = sanitizeFormulaInjection(t.category || '').replace(/"/g, '""');
-    const safeType = sanitizeFormulaInjection(t.type || '').replace(/"/g, '""');
     const safeNotes = sanitizeFormulaInjection(t.notes || '').replace(/"/g, '""');
     const safeDate = sanitizeFormulaInjection(t.date || '').replace(/"/g, '""');
 
     return [
       `"${safeDate}"`,
       `"${safeDesc}"`,
-      `"${safeCategory}"`,
-      `"${safeType}"`,
       t.amount.toFixed(2),
       `"${safeNotes}"`,
     ];

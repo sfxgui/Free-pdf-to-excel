@@ -44,17 +44,6 @@ export interface ParsedStatementResult {
   warnings?: string[];
 }
 
-export interface SampleStatement {
-  id: string;
-  title: string;
-  issuer: string;
-  accountType: string;
-  description: string;
-  badge: string;
-  rawText: string;
-  initialTransactions?: Transaction[];
-}
-
 export interface ParseOptions {
   customInstructions?: string;
   currencySymbol?: string;

@@ -175,24 +175,22 @@ app.post('/api/parse-statement', async (req, res) => {
         ? customInstructions.slice(0, MAX_INSTRUCTIONS_LENGTH)
         : '';
 
-    const systemInstruction = `You are an expert financial and accounting document extractor.
-Your job is to parse bank and credit card statements accurately into structured transaction records.
+    const systemInstruction = `You are an expert high-speed financial document extractor.
+Your job is to parse bank and credit card statements accurately and rapidly into structured transaction records.
 
-CRITICAL RULES:
-1. Extract ALL individual transaction line items (purchases, payments, refunds, credits, fees, deposits, withdrawals).
-2. Merging: Bank statements frequently wrap vendor descriptions across multiple lines or rows. Intelligently merge split multi-line descriptions into a clean, single-line description while storing the verbatim raw text in 'originalDescription'.
-3. Normalization: Standardize all transaction dates to ISO format "YYYY-MM-DD" (use the statement year if only month/day is present).
+CRITICAL EXTRACTION RULES:
+1. Extract ALL individual transaction line items (date, description, amount).
+2. Merging: Intelligently merge multi-line split vendor descriptions into a single clean line, while storing the verbatim raw line in 'originalDescription'.
+3. Dates: Standardize transaction dates to ISO format "YYYY-MM-DD" (use the statement year if only month/day is present).
 4. Amounts:
    - Purchases, Charges, Debits, Withdrawals, and Fees MUST be POSITIVE numbers (e.g. 45.20).
-   - Payments, Deposits, Credits, Refunds, and Daily Cash rebates MUST be NEGATIVE numbers (e.g. -1420.50).
-   - Remove currency symbols ($ , € , £) and comma separators before converting to numbers.
-5. Category: Categorize each transaction into common personal finance categories (e.g. "Groceries", "Dining", "Travel", "Transportation", "Shopping", "Entertainment", "Utilities", "Health & Wellness", "Subscription", "Payment", "Transfer", "Income", "Fees", "Other").
-6. Transaction Type: Classify into 'purchase' | 'payment' | 'refund' | 'fee' | 'interest' | 'transfer'.
-7. Statement Metadata: Detect institution name (e.g. Chase, Amex, Wells Fargo, Citi, Apple Card, Capital One, etc.), account type (Credit Card, Checking, Savings), account last 4 digits, statement start and end date, and statement summary totals if available.
-8. Filter Noise: Ignore summary headers, interest rate disclosures, reward point point summaries, advertising blurbs, or legal terms.
+   - Payments, Deposits, Credits, Refunds, and Rebates MUST be NEGATIVE numbers (e.g. -1420.50).
+   - Strip currency symbols ($ , € , £) and comma separators.
+5. Metadata: Detect institution name, account type, last 4 digits, statement period dates, and summary totals if present.
+6. Ignore non-transaction headers, marketing blurbs, reward points, and legal disclaimers.
 ${safeInstructions ? `Additional User Instructions:\n${safeInstructions}` : ''}`;
 
-    // Schema definition for structured output
+    // Streamlined schema definition for ultra-fast structured output
     const responseSchema = {
       type: Type.OBJECT,
       properties: {
@@ -227,14 +225,9 @@ ${safeInstructions ? `Additional User Instructions:\n${safeInstructions}` : ''}`
               description: { type: Type.STRING, description: 'Clean normalized merchant or transaction description' },
               originalDescription: { type: Type.STRING, description: 'Raw multi-line text as appeared in statement' },
               amount: { type: Type.NUMBER, description: 'Amount (positive for purchase, negative for credit/payment)' },
-              type: {
-                type: Type.STRING,
-                description: 'purchase | payment | refund | fee | interest | transfer',
-              },
-              category: { type: Type.STRING, description: 'Personal finance spending category' },
               notes: { type: Type.STRING, description: 'Optional context or details' },
             },
-            required: ['date', 'description', 'amount', 'type', 'category'],
+            required: ['date', 'description', 'amount'],
           },
         },
       },
@@ -260,7 +253,7 @@ ${safeInstructions ? `Additional User Instructions:\n${safeInstructions}` : ''}`
           Authorization: `Bearer ${openaiApiKey}`,
         },
         body: JSON.stringify({
-          model: 'gpt-4o',
+          model: 'gpt-4o-mini',
           messages: openAiMessages,
           response_format: { type: 'json_object' },
         }),
@@ -282,8 +275,8 @@ ${safeInstructions ? `Additional User Instructions:\n${safeInstructions}` : ''}`
         description: t.description || 'Transaction',
         originalDescription: t.originalDescription || t.description || '',
         amount: typeof t.amount === 'number' ? t.amount : parseFloat(t.amount) || 0,
-        type: t.type || (t.amount < 0 ? 'payment' : 'purchase'),
-        category: t.category || 'Other',
+        type: t.amount < 0 ? 'payment' : 'purchase',
+        category: 'General',
         notes: t.notes || '',
       }));
 
@@ -304,11 +297,11 @@ ${safeInstructions ? `Additional User Instructions:\n${safeInstructions}` : ''}`
         transactions,
         rawText: rawText ? rawText.slice(0, 3000) : '',
         processingTimeMs: Date.now() - startTime,
-        modelUsed: 'OpenAI gpt-4o',
+        modelUsed: 'OpenAI gpt-4o-mini',
       });
     }
 
-    // Default: Gemini API using @google/genai
+    // Default: Gemini API using @google/genai with 0-budget thinking for fastest latency
     const ai = getGeminiClient(geminiApiKey);
 
     const parts: any[] = [];
@@ -322,23 +315,26 @@ ${safeInstructions ? `Additional User Instructions:\n${safeInstructions}` : ''}`
         },
       });
       parts.push({
-        text: 'Please parse this bank/credit card statement document completely. Extract all transaction line items, merge split descriptions, calculate totals, and categorize accurately.',
+        text: 'Please parse this bank/credit card statement document completely. Extract all transaction line items (date, description, amount), merge multi-line vendor descriptions, and calculate totals.',
       });
     } else if (rawText) {
       parts.push({
-        text: `Please parse this bank/credit card statement text completely. Extract all transaction line items, merge split multi-line descriptions, calculate totals, and categorize accurately.\n\n=== STATEMENT TEXT ===\n${rawText}`,
+        text: `Please parse this bank/credit card statement text completely. Extract all transaction line items (date, description, amount), merge multi-line vendor descriptions, and calculate totals.\n\n=== STATEMENT TEXT ===\n${rawText}`,
       });
     }
 
     const { response, modelUsed } = await generateContentWithRetryAndFallback(ai, {
       primaryModel: 'gemini-3.7-flash',
-      fallbackModels: ['gemini-flash-latest', 'gemini-3.1-flash-lite'],
+      fallbackModels: ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-3.1-flash-lite'],
       contents: { parts },
       config: {
         systemInstruction,
         responseMimeType: 'application/json',
         responseSchema,
-        temperature: 0.1, // low temperature for high precision extraction
+        temperature: 0.0, // 0.0 for fastest deterministic token generation
+        thinkingConfig: {
+          thinkingBudget: 0, // Disable thinking budget for near-instant structured OCR extraction
+        },
       },
     });
 
@@ -353,10 +349,8 @@ ${safeInstructions ? `Additional User Instructions:\n${safeInstructions}` : ''}`
       description: tx.description || 'Unknown Transaction',
       originalDescription: tx.originalDescription || tx.description || '',
       amount: typeof tx.amount === 'number' ? Number(tx.amount.toFixed(2)) : parseFloat(tx.amount) || 0,
-      type: (['purchase', 'payment', 'refund', 'fee', 'interest', 'transfer'].includes(tx.type)
-        ? tx.type
-        : tx.amount < 0 ? 'payment' : 'purchase'),
-      category: tx.category || 'Other',
+      type: tx.amount < 0 ? 'payment' : 'purchase',
+      category: 'General',
       notes: tx.notes || '',
     }));
 
@@ -535,13 +529,16 @@ ${safeInstructions ? `Additional User Formatting Instructions:\n${safeInstructio
 
     const { response, modelUsed } = await generateContentWithRetryAndFallback(ai, {
       primaryModel: 'gemini-3.7-flash',
-      fallbackModels: ['gemini-flash-latest', 'gemini-3.1-flash-lite'],
+      fallbackModels: ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-3.1-flash-lite'],
       contents: parts,
       config: {
         systemInstruction,
         responseMimeType: 'application/json',
         responseSchema: responseSchema as any,
         temperature: 0.1,
+        thinkingConfig: {
+          thinkingBudget: 0,
+        },
       },
     });
 

@@ -462,15 +462,6 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                   <ArrowUpDown className="w-3 h-3 text-slate-400" />
                 </div>
               </th>
-              <th
-                onClick={() => handleSort('category')}
-                className="py-3 px-4 cursor-pointer hover:text-slate-900 transition-colors whitespace-nowrap"
-              >
-                <div className="flex items-center gap-1">
-                  <span>Category</span>
-                  <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                </div>
-              </th>
               <th className="py-3 px-4 whitespace-nowrap">Type</th>
               <th
                 onClick={() => handleSort('amount')}
@@ -487,9 +478,9 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
           <tbody className="divide-y divide-slate-100 text-slate-800">
             {filteredTransactions.length === 0 ? (
               <tr>
-                <td colSpan={7} className="text-center py-12 text-slate-500">
+                <td colSpan={6} className="text-center py-12 text-slate-500">
                   <p className="font-medium text-slate-700">No transactions match your filter.</p>
-                  <p className="text-xs text-slate-400 mt-1">Try resetting the search or category filters.</p>
+                  <p className="text-xs text-slate-400 mt-1">Try resetting the search filters.</p>
                 </td>
               </tr>
             ) : (
@@ -553,31 +544,6 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                             </div>
                           )}
                         </div>
-                      )}
-                    </td>
-
-                    {/* Category */}
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      {isEditing ? (
-                        <select
-                          value={editForm.category || ''}
-                          onChange={(e) =>
-                            setEditForm({ ...editForm, category: e.target.value })
-                          }
-                          className="p-1 border border-slate-300 rounded text-xs"
-                        >
-                          {KNOWN_CATEGORIES.map((c) => (
-                            <option key={c} value={c}>
-                              {c}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${categoryStyle}`}
-                        >
-                          {tx.category || 'Other'}
-                        </span>
                       )}
                     </td>
 

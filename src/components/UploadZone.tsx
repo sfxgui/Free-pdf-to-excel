@@ -9,11 +9,9 @@ import {
   FileCode,
   ArrowRight,
   Shield,
-  Layers,
   Key,
 } from 'lucide-react';
-import { SAMPLE_STATEMENTS } from '../data/sampleStatements';
-import { ParseOptions, SampleStatement } from '../types';
+import { ParseOptions } from '../types';
 
 interface UploadZoneProps {
   onParse: (
@@ -25,7 +23,7 @@ interface UploadZoneProps {
 }
 
 export const UploadZone: React.FC<UploadZoneProps> = ({ onParse, isLoading, loadingStep }) => {
-  const [activeTab, setActiveTab] = useState<'upload' | 'paste' | 'samples'>('upload');
+  const [activeTab, setActiveTab] = useState<'upload' | 'paste'>('upload');
   const [selectedFile, setSelectedFile] = useState<{ file: File; base64: string } | null>(null);
   const [pastedText, setPastedText] = useState('');
   const [dragActive, setDragActive] = useState(false);
@@ -182,21 +180,6 @@ export const UploadZone: React.FC<UploadZoneProps> = ({ onParse, isLoading, load
     }
   };
 
-  const handleSelectSample = (sample: SampleStatement) => {
-    onParse(
-      {
-        rawText: sample.rawText,
-        fileName: `${sample.title}.txt`,
-      },
-      {
-        customInstructions: customInstructions.trim(),
-        autoCategorize,
-        provider,
-        openaiApiKey: openaiKey.trim(),
-      }
-    );
-  };
-
   return (
     <div className="w-full max-w-4xl mx-auto space-y-6">
       {/* Tab Navigation */}
@@ -213,21 +196,6 @@ export const UploadZone: React.FC<UploadZoneProps> = ({ onParse, isLoading, load
           >
             <UploadCloud className="w-4 h-4" />
             <span>Upload PDF Statement</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('samples')}
-            id="tab-sample-statements"
-            className={`px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all flex items-center gap-2 ${
-              activeTab === 'samples'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <Layers className="w-4 h-4" />
-            <span>Sample Bank Statements</span>
-            <span className="hidden md:inline px-1.5 py-0.2 bg-indigo-50 text-indigo-700 text-[10px] rounded font-bold border border-indigo-100">
-              Instant
-            </span>
           </button>
           <button
             onClick={() => setActiveTab('paste')}
@@ -492,50 +460,6 @@ export const UploadZone: React.FC<UploadZoneProps> = ({ onParse, isLoading, load
               <span>Parse Statement Text</span>
               <ArrowRight className="w-4 h-4" />
             </button>
-          </div>
-        </div>
-      )}
-
-      {/* Samples Tab */}
-      {activeTab === 'samples' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-slate-500 font-medium">
-              Select a pre-loaded sample statement to test extraction and Excel export instantly:
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {SAMPLE_STATEMENTS.map((sample) => (
-              <div
-                key={sample.id}
-                onClick={() => !isLoading && handleSelectSample(sample)}
-                id={`sample-card-${sample.id}`}
-                className="group relative p-5 rounded-2xl border border-slate-200 bg-white hover:border-indigo-500 hover:shadow-md hover:shadow-indigo-50/50 transition-all cursor-pointer text-left flex flex-col justify-between"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider bg-slate-100 text-slate-700 group-hover:bg-indigo-50 group-hover:text-indigo-700 transition-colors">
-                      {sample.badge}
-                    </span>
-                    <span className="text-[11px] text-slate-400 font-medium">{sample.accountType}</span>
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
-                      {sample.title}
-                    </h4>
-                    <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
-                      {sample.description}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 mt-3 flex items-center justify-between text-xs font-semibold text-indigo-600">
-                  <span>Extract & Generate Report</span>
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       )}

@@ -54,13 +54,11 @@ export const ExportToolbar: React.FC<ExportToolbarProps> = ({
   };
 
   const handleCopyToClipboard = async () => {
-    const headers = ['Date', 'Description', 'Category', 'Type', 'Amount'];
+    const headers = ['Date', 'Description', 'Amount'];
     const rows = transactions.map((t) =>
       [
         sanitizeFormulaInjection(t.date),
         sanitizeFormulaInjection(t.description),
-        sanitizeFormulaInjection(t.category),
-        sanitizeFormulaInjection(t.type.toUpperCase()),
         t.amount.toFixed(2),
       ].join('\t')
     );
@@ -87,7 +85,7 @@ export const ExportToolbar: React.FC<ExportToolbarProps> = ({
             Export Clean Transactions Table
           </h3>
           <p className="text-xs text-slate-400">
-            {transactions.length} items ready • Formatted Excel with Multi-sheet Summary & Categorization
+            {transactions.length} items ready • Formatted Excel (.xlsx) with Date, Description & Amount
           </p>
         </div>
       </div>
