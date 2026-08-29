@@ -20,9 +20,21 @@ interface UploadZoneProps {
   ) => void;
   isLoading: boolean;
   loadingStep: string;
+  customTitle?: string;
+  customSubtitle?: string;
+  customAcceptLabel?: string;
+  defaultPrompt?: string;
 }
 
-export const UploadZone: React.FC<UploadZoneProps> = ({ onParse, isLoading, loadingStep }) => {
+export const UploadZone: React.FC<UploadZoneProps> = ({
+  onParse,
+  isLoading,
+  loadingStep,
+  customTitle,
+  customSubtitle,
+  customAcceptLabel,
+  defaultPrompt,
+}) => {
   const [activeTab, setActiveTab] = useState<'upload' | 'paste'>('upload');
   const [selectedFile, setSelectedFile] = useState<{ file: File; base64: string } | null>(null);
   const [pastedText, setPastedText] = useState('');
@@ -381,10 +393,10 @@ export const UploadZone: React.FC<UploadZoneProps> = ({ onParse, isLoading, load
                 </div>
                 <div>
                   <p className="text-sm font-medium text-slate-700">
-                    Upload your PDF bank or credit card statement
+                    {customTitle || 'Upload your PDF bank or credit card statement'}
                   </p>
                   <p className="text-xs text-slate-400 mt-1">
-                    Drag and drop or browse • Chase, Amex, Wells Fargo, BoA, Citi, Apple Card
+                    {customSubtitle || 'Drag and drop or browse • Chase, Amex, Wells Fargo, BoA, Citi, Apple Card'}
                   </p>
                 </div>
                 <button

@@ -41,6 +41,8 @@ export interface ParsedStatementResult {
   rawText?: string;
   processingTimeMs?: number;
   modelUsed?: string;
+  extractionMode?: string;
+  tokenSavings?: string;
   warnings?: string[];
 }
 

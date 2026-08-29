@@ -7,6 +7,7 @@ import {
   DollarSign,
   ReceiptText,
   Clock,
+  Zap,
   CheckCircle,
 } from 'lucide-react';
 import { StatementSummary } from '../types';
@@ -19,6 +20,8 @@ interface StatementSummaryCardProps {
   transactionCount: number;
   processingTimeMs?: number;
   modelUsed?: string;
+  extractionMode?: string;
+  tokenSavings?: string;
 }
 
 export const StatementSummaryCard: React.FC<StatementSummaryCardProps> = ({
@@ -29,6 +32,8 @@ export const StatementSummaryCard: React.FC<StatementSummaryCardProps> = ({
   transactionCount,
   processingTimeMs,
   modelUsed,
+  extractionMode,
+  tokenSavings,
 }) => {
   const formatCurrency = (amount: number) => {
     const isNegative = amount < 0;
@@ -75,8 +80,15 @@ export const StatementSummaryCard: React.FC<StatementSummaryCardProps> = ({
             </div>
           )}
 
+          {extractionMode && (
+            <div className="flex items-center gap-1 bg-emerald-950/80 text-emerald-300 px-2.5 py-1 rounded-md border border-emerald-800/60 font-medium">
+              <Zap className="w-3 h-3 text-emerald-400" />
+              <span>{extractionMode}</span>
+            </div>
+          )}
+
           {processingTimeMs && (
-            <div className="flex items-center gap-1 bg-indigo-950/80 text-indigo-300 px-2.5 py-1 rounded-md border border-indigo-800/60">
+            <div className="flex items-center gap-1 bg-indigo-950/80 text-indigo-300 px-2.5 py-1 rounded-md border border-indigo-800/60 font-mono">
               <Clock className="w-3 h-3 text-indigo-400" />
               <span>{(processingTimeMs / 1000).toFixed(2)}s</span>
             </div>

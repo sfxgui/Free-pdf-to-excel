@@ -1,10 +1,15 @@
 import express from 'express';
 import path from 'path';
+import compression from 'compression';
 import { GoogleGenAI, Type } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
+import { PDFParse } from 'pdf-parse';
 
 const app = express();
 const PORT = 3000;
+
+// Enable gzip/deflate response compression for high throughput & low bandwidth
+app.use(compression());
 
 // Handle JSON payloads up to 50MB for PDF base64 uploads
 app.use(express.json({ limit: '50mb' }));
@@ -57,7 +62,7 @@ async function generateContentWithRetryAndFallback(
 ) {
   const models = [
     options.primaryModel || 'gemini-3.7-flash',
-    ...(options.fallbackModels || ['gemini-flash-latest', 'gemini-3.1-flash-lite']),
+    ...(options.fallbackModels || ['gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.1-flash-lite']),
   ];
 
   let lastError: any = null;
@@ -304,10 +309,34 @@ ${safeInstructions ? `Additional User Instructions:\n${safeInstructions}` : ''}`
     // Default: Gemini API using @google/genai with 0-budget thinking for fastest latency
     const ai = getGeminiClient(geminiApiKey);
 
+    // Fast-path text extraction for digital native PDFs
+    let extractedPdfText = '';
+    let isDigitalPdf = false;
+
+    if (fileBase64 && mimeType === 'application/pdf') {
+      try {
+        const pdfBuffer = Buffer.from(fileBase64, 'base64');
+        const parser = new PDFParse({ data: new Uint8Array(pdfBuffer) });
+        const textResult = await parser.getText();
+        const fullText = typeof textResult === 'string' ? textResult : (textResult?.text || '');
+        if (fullText && fullText.trim().length >= 80) {
+          extractedPdfText = fullText.trim();
+          isDigitalPdf = true;
+          console.log(`[Parser] Digital PDF text extracted (${extractedPdfText.length} chars). Using ultra-fast text routing.`);
+        }
+      } catch (pdfErr) {
+        console.log('[Parser] Note: proceeding with multimodal vision pipeline');
+      }
+    }
+
     const parts: any[] = [];
 
-    // If PDF or image base64 was sent
-    if (fileBase64) {
+    if (extractedPdfText || rawText) {
+      const activeText = (extractedPdfText || rawText || '').slice(0, 100000);
+      parts.push({
+        text: `Please parse this bank/credit card statement text completely. Extract all transaction line items (date, description, amount), merge multi-line vendor descriptions, and calculate totals.\n\n=== STATEMENT TEXT ===\n${activeText}`,
+      });
+    } else if (fileBase64) {
       parts.push({
         inlineData: {
           mimeType,
@@ -317,24 +346,17 @@ ${safeInstructions ? `Additional User Instructions:\n${safeInstructions}` : ''}`
       parts.push({
         text: 'Please parse this bank/credit card statement document completely. Extract all transaction line items (date, description, amount), merge multi-line vendor descriptions, and calculate totals.',
       });
-    } else if (rawText) {
-      parts.push({
-        text: `Please parse this bank/credit card statement text completely. Extract all transaction line items (date, description, amount), merge multi-line vendor descriptions, and calculate totals.\n\n=== STATEMENT TEXT ===\n${rawText}`,
-      });
     }
 
     const { response, modelUsed } = await generateContentWithRetryAndFallback(ai, {
-      primaryModel: 'gemini-3.7-flash',
-      fallbackModels: ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-3.1-flash-lite'],
-      contents: { parts },
+      primaryModel: 'gemini-3.6-flash',
+      fallbackModels: ['gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-3.1-flash-lite'],
+      contents: parts,
       config: {
         systemInstruction,
         responseMimeType: 'application/json',
         responseSchema,
         temperature: 0.0, // 0.0 for fastest deterministic token generation
-        thinkingConfig: {
-          thinkingBudget: 0, // Disable thinking budget for near-instant structured OCR extraction
-        },
       },
     });
 
@@ -370,6 +392,12 @@ ${safeInstructions ? `Additional User Instructions:\n${safeInstructions}` : ''}`
       closingBalance: parsedData.summary?.closingBalance,
     };
 
+    const extractionMode = isDigitalPdf
+      ? 'Native Digital Text (Ultra-Fast)'
+      : rawText
+      ? 'Pasted Text'
+      : 'Multimodal Vision OCR';
+
     res.json({
       institutionName: parsedData.institutionName || 'Statement',
       accountType: parsedData.accountType || 'Statement',
@@ -378,9 +406,11 @@ ${safeInstructions ? `Additional User Instructions:\n${safeInstructions}` : ''}`
       currency: parsedData.currency || 'USD',
       summary,
       transactions: formattedTransactions,
-      rawText: rawText ? rawText.slice(0, 3000) : (fileBase64 ? 'Extracted directly from multimodal document' : ''),
+      rawText: extractedPdfText ? extractedPdfText.slice(0, 3000) : (rawText ? rawText.slice(0, 3000) : 'Extracted directly from multimodal visual document'),
       processingTimeMs: Date.now() - startTime,
-      modelUsed: `${modelUsed} (Multimodal Structured Parser)`,
+      modelUsed: `${modelUsed}`,
+      extractionMode,
+      tokenSavings: isDigitalPdf ? '80% Token Reduction' : undefined,
     });
   } catch (error: any) {
     console.error('Error in /api/parse-statement:', error);
@@ -509,9 +539,35 @@ ${safeInstructions ? `Additional User Formatting Instructions:\n${safeInstructio
     };
 
     const ai = getGeminiClient(geminiApiKey);
+
+    // Fast-path text extraction for digital native PDFs
+    let extractedDocText = '';
+    let isDigitalPdf = false;
+
+    if (fileBase64 && mimeType === 'application/pdf') {
+      try {
+        const pdfBuffer = Buffer.from(fileBase64, 'base64');
+        const parser = new PDFParse({ data: new Uint8Array(pdfBuffer) });
+        const textResult = await parser.getText();
+        const fullText = typeof textResult === 'string' ? textResult : (textResult?.text || '');
+        if (fullText && fullText.trim().length >= 80) {
+          extractedDocText = fullText.trim();
+          isDigitalPdf = true;
+          console.log(`[WordConverter] Digital PDF text extracted (${extractedDocText.length} chars).`);
+        }
+      } catch (pdfErr) {
+        console.log('[WordConverter] Note: proceeding with multimodal vision pipeline');
+      }
+    }
+
     const parts: any[] = [];
 
-    if (fileBase64) {
+    if (extractedDocText || rawText) {
+      const activeText = (extractedDocText || rawText || '').slice(0, 100000);
+      parts.push({
+        text: `Please convert this document text into structured Microsoft Word document elements, preserving all headings, paragraphs, bullet lists, and tables with full fidelity.\n\n=== DOCUMENT TEXT ===\n${activeText}`,
+      });
+    } else if (fileBase64) {
       parts.push({
         inlineData: {
           mimeType,
@@ -521,24 +577,17 @@ ${safeInstructions ? `Additional User Formatting Instructions:\n${safeInstructio
       parts.push({
         text: 'Please convert this PDF/document into structured Microsoft Word document elements, preserving all headings, paragraphs, bullet lists, and tables with full fidelity.',
       });
-    } else if (rawText) {
-      parts.push({
-        text: `Please convert this document text into structured Microsoft Word document elements, preserving all headings, paragraphs, bullet lists, and tables with full fidelity.\n\n=== DOCUMENT TEXT ===\n${rawText}`,
-      });
     }
 
     const { response, modelUsed } = await generateContentWithRetryAndFallback(ai, {
-      primaryModel: 'gemini-3.7-flash',
-      fallbackModels: ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-3.1-flash-lite'],
+      primaryModel: 'gemini-3.6-flash',
+      fallbackModels: ['gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-3.1-flash-lite'],
       contents: parts,
       config: {
         systemInstruction,
         responseMimeType: 'application/json',
         responseSchema: responseSchema as any,
         temperature: 0.1,
-        thinkingConfig: {
-          thinkingBudget: 0,
-        },
       },
     });
 

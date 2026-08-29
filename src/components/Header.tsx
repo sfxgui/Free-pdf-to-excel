@@ -1,5 +1,17 @@
 import React, { useState } from 'react';
-import { Landmark, Sparkles, HelpCircle, RefreshCw, FileSpreadsheet, ShieldCheck, FileText } from 'lucide-react';
+import {
+  Landmark,
+  Sparkles,
+  HelpCircle,
+  RefreshCw,
+  FileSpreadsheet,
+  ShieldCheck,
+  FileText,
+  ChevronDown,
+  CreditCard,
+  Scan,
+  Receipt,
+} from 'lucide-react';
 import { LegalModalType } from './LegalModals';
 
 interface HeaderProps {
@@ -9,6 +21,8 @@ interface HeaderProps {
   currentMode: 'statement' | 'pdf-to-word';
   onModeChange: (mode: 'statement' | 'pdf-to-word') => void;
   onOpenLegalModal?: (type: LegalModalType) => void;
+  activePath?: string;
+  onNavigate?: (path: string) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -18,60 +32,131 @@ export const Header: React.FC<HeaderProps> = ({
   currentMode,
   onModeChange,
   onOpenLegalModal,
+  activePath = '/',
+  onNavigate,
 }) => {
   const [showHelp, setShowHelp] = useState(false);
+  const [showToolsMenu, setShowToolsMenu] = useState(false);
+
+  const handleNavigateTool = (path: string) => {
+    setShowToolsMenu(false);
+    if (onNavigate) {
+      onNavigate(path);
+    }
+  };
 
   return (
     <header className="border-b border-slate-200 bg-white/95 backdrop-blur-md sticky top-0 z-30 shadow-2xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand & Title */}
         <div className="flex items-center space-x-3">
-          <div className="p-2 bg-indigo-600 rounded-lg flex items-center justify-center text-white shadow-xs">
-            <Landmark className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <div className="flex items-center space-x-2">
-              <h1 className="text-sm sm:text-base md:text-lg font-bold text-slate-900 tracking-tight">
-                Free PDF to Word or Excel Converter
-              </h1>
-              <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                100% Free
-              </span>
+          <button
+            type="button"
+            onClick={() => handleNavigateTool('/')}
+            className="flex items-center space-x-3 text-left group"
+          >
+            <div className="p-2 bg-indigo-600 rounded-lg flex items-center justify-center text-white shadow-xs group-hover:bg-indigo-700 transition-colors">
+              <Landmark className="w-5 h-5 text-white" />
             </div>
-            <p className="text-xs text-slate-500 hidden sm:block">
-              Convert PDF bank statements to Excel (.xlsx) & documents to Word (.docx)
-            </p>
-          </div>
+            <div>
+              <div className="flex items-center space-x-2">
+                <span className="text-sm sm:text-base md:text-lg font-bold text-slate-900 tracking-tight group-hover:text-indigo-600 transition-colors">
+                  Free PDF Converter
+                </span>
+                <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  100% Free
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 hidden sm:block">
+                Convert bank statements to Excel (.xlsx) & documents to Word (.docx)
+              </p>
+            </div>
+          </button>
         </div>
 
-        {/* Feature Mode Switcher Tabs */}
-        <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-          <button
-            type="button"
-            onClick={() => onModeChange('statement')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-              currentMode === 'statement'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-600" />
-            <span className="hidden sm:inline">Statement to Excel</span>
-            <span className="sm:hidden">Excel</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onModeChange('pdf-to-word')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-              currentMode === 'pdf-to-word'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <FileText className="w-3.5 h-3.5 text-indigo-600" />
-            <span className="hidden sm:inline">PDF to Word (.docx)</span>
-            <span className="sm:hidden">Word</span>
-          </button>
+        {/* Feature Mode Switcher & Tools Menu */}
+        <div className="flex items-center space-x-2">
+          {/* Quick Tools Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowToolsMenu(!showToolsMenu)}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-all"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-600" />
+              <span>All Converters</span>
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${showToolsMenu ? 'rotate-180' : ''}`} />
+            </button>
+
+            {showToolsMenu && (
+              <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+                <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  Excel & Financial Parsers
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleNavigateTool('/bank-statement-pdf-to-excel')}
+                  className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 flex items-center gap-2.5 transition-colors"
+                >
+                  <FileSpreadsheet className="w-4 h-4 text-indigo-600 shrink-0" />
+                  <div>
+                    <div className="font-semibold">Bank Statement to Excel</div>
+                    <div className="text-[10px] text-slate-400">Checking & savings statements</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNavigateTool('/credit-card-statement-to-excel')}
+                  className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 flex items-center gap-2.5 transition-colors"
+                >
+                  <CreditCard className="w-4 h-4 text-indigo-600 shrink-0" />
+                  <div>
+                    <div className="font-semibold">Credit Card Statement to Excel</div>
+                    <div className="text-[10px] text-slate-400">Amex, Chase, Citi, Apple Card</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNavigateTool('/scanned-pdf-to-excel')}
+                  className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 flex items-center gap-2.5 transition-colors"
+                >
+                  <Scan className="w-4 h-4 text-indigo-600 shrink-0" />
+                  <div>
+                    <div className="font-semibold">Scanned PDF to Excel (OCR)</div>
+                    <div className="text-[10px] text-slate-400">Photocopies & paper snapshots</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNavigateTool('/invoice-pdf-to-excel')}
+                  className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 flex items-center gap-2.5 transition-colors"
+                >
+                  <Receipt className="w-4 h-4 text-indigo-600 shrink-0" />
+                  <div>
+                    <div className="font-semibold">Invoice & Receipt to Excel</div>
+                    <div className="text-[10px] text-slate-400">Line items, tax, and totals</div>
+                  </div>
+                </button>
+
+                <div className="border-t border-slate-100 my-1.5" />
+
+                <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  Word Document Converter
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleNavigateTool('/pdf-to-word')}
+                  className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 flex items-center gap-2.5 transition-colors"
+                >
+                  <FileText className="w-4 h-4 text-indigo-600 shrink-0" />
+                  <div>
+                    <div className="font-semibold">PDF to Word (.docx)</div>
+                    <div className="text-[10px] text-slate-400">Reports, contracts & text</div>
+                  </div>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Action Controls */}
@@ -155,4 +240,5 @@ export const Header: React.FC<HeaderProps> = ({
     </header>
   );
 };
+
 

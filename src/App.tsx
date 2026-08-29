@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Header } from './components/Header';
-import { UploadZone } from './components/UploadZone';
 import { StatementSummaryCard } from './components/StatementSummaryCard';
 import { TransactionTable } from './components/TransactionTable';
 import { AnalyticsCharts } from './components/AnalyticsCharts';
@@ -9,13 +8,22 @@ import { RawTextModal } from './components/RawTextModal';
 import { PdfToWordConverter } from './components/PdfToWordConverter';
 import { AdBanner } from './components/AdBanner';
 import { LegalModals, LegalModalType } from './components/LegalModals';
-import { SeoContentSection } from './components/SeoContentSection';
 import { Footer } from './components/Footer';
+import { SeoLandingPage } from './components/SeoLandingPage';
+import { SEO_PAGES, DEFAULT_PAGE_SLUG } from './data/seoPages';
 import { ParsedStatementResult, ParseOptions, Transaction } from './types';
-import { AlertCircle, Sparkles, ShieldCheck, FileSpreadsheet } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 
 export default function App() {
-  const [currentMode, setCurrentMode] = useState<'statement' | 'pdf-to-word'>('statement');
+  // Client-side URL Routing State
+  const [currentPath, setCurrentPath] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const path = window.location.pathname;
+      return path && path !== '/' ? path : '/bank-statement-pdf-to-excel';
+    }
+    return '/bank-statement-pdf-to-excel';
+  });
+
   const [parsedResult, setParsedResult] = useState<ParsedStatementResult | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -23,6 +31,27 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [showRawModal, setShowRawModal] = useState(false);
   const [activeLegalModal, setActiveLegalModal] = useState<LegalModalType>(null);
+
+  // Sync browser popstate (back/forward button)
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname;
+      setCurrentPath(path && path !== '/' ? path : '/bank-statement-pdf-to-excel');
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const handleNavigate = (path: string) => {
+    const normalized = path === '/' ? '/bank-statement-pdf-to-excel' : path;
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', path);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    setCurrentPath(normalized);
+    setError(null);
+  };
 
   const handleParseStatement = async (
     fileData: { base64?: string; mimeType?: string; rawText?: string; fileName?: string },
@@ -72,6 +101,7 @@ export default function App() {
 
       setParsedResult(result);
       setTransactions(result.transactions);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
       console.error('Parsing error:', err);
       setError(err.message || 'An error occurred while parsing the statement.');
@@ -87,8 +117,12 @@ export default function App() {
     setError(null);
   };
 
+  // Resolve current active SEO page config
+  const activeSlug = currentPath.replace(/^\//, '') || DEFAULT_PAGE_SLUG;
+  const currentSeoConfig = SEO_PAGES[activeSlug] || SEO_PAGES[DEFAULT_PAGE_SLUG];
+
   // Recalculate summary metrics on transaction updates
-  const currentSummary = React.useMemo(() => {
+  const currentSummary = useMemo(() => {
     if (!parsedResult) return null;
     const totalDebits = transactions
       .filter((t) => t.amount > 0)
@@ -105,6 +139,8 @@ export default function App() {
     };
   }, [parsedResult, transactions]);
 
+  const isWordMode = currentPath === '/pdf-to-word';
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-indigo-600 selection:text-white">
       {/* Top Navigation */}
@@ -112,11 +148,12 @@ export default function App() {
         onReset={handleReset}
         hasData={Boolean(parsedResult)}
         modelUsed={parsedResult?.modelUsed}
-        currentMode={currentMode}
+        currentMode={isWordMode ? 'pdf-to-word' : 'statement'}
         onModeChange={(mode) => {
-          setCurrentMode(mode);
-          setError(null);
+          handleNavigate(mode === 'pdf-to-word' ? '/pdf-to-word' : '/bank-statement-pdf-to-excel');
         }}
+        activePath={currentPath}
+        onNavigate={handleNavigate}
         onOpenLegalModal={(type) => setActiveLegalModal(type)}
       />
 
@@ -131,140 +168,89 @@ export default function App() {
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
-        {/* Mode 1: PDF to Word Document Converter */}
-        {currentMode === 'pdf-to-word' ? (
-          <PdfToWordConverter onBackToParser={() => setCurrentMode('statement')} />
+        {/* Error Alert */}
+        {error && (
+          <div className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-xl flex items-start space-x-3 text-xs animate-in fade-in duration-200">
+            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-bold text-rose-900">Failed to process document</p>
+              <p className="leading-relaxed">{error}</p>
+            </div>
+          </div>
+        )}
+
+        {/* View 1: Word Document Converter */}
+        {isWordMode ? (
+          <PdfToWordConverter onBackToParser={() => handleNavigate('/bank-statement-pdf-to-excel')} />
+        ) : parsedResult ? (
+          /* View 2: Parsed Result View (Excel & Interactive Spreadsheet Table) */
+          <div className="space-y-6 animate-in fade-in duration-300">
+            {/* Action Toolbar */}
+            <ExportToolbar
+              result={parsedResult}
+              transactions={transactions}
+              onOpenRawTextModal={() => setShowRawModal(true)}
+            />
+
+            {/* Placement 2: Post-Conversion AdSense Banner (High Engagement) */}
+            <AdBanner
+              slotId="4005006000"
+              format="horizontal"
+              fallbackText="AdSense Post-Conversion Banner • High conversion area above transaction metrics & Excel table."
+            />
+
+            {/* Statement Summary Card */}
+            {currentSummary && (
+              <StatementSummaryCard
+                summary={currentSummary}
+                institutionName={parsedResult.institutionName}
+                accountType={parsedResult.accountType}
+                accountNumberLast4={parsedResult.accountNumberLast4}
+                transactionCount={transactions.length}
+                processingTimeMs={parsedResult.processingTimeMs}
+                modelUsed={parsedResult.modelUsed}
+                extractionMode={parsedResult.extractionMode}
+                tokenSavings={parsedResult.tokenSavings}
+              />
+            )}
+
+            {/* Analytics Breakdown */}
+            <AnalyticsCharts
+              transactions={transactions}
+              currency={parsedResult.currency}
+            />
+
+            {/* Interactive Data Table */}
+            <TransactionTable
+              transactions={transactions}
+              onUpdateTransactions={setTransactions}
+              currency={parsedResult.currency}
+            />
+          </div>
         ) : (
-          /* Mode 2: Bank & Credit Card Statement Parser to Excel */
-          <>
-            {/* Error Alert */}
-            {error && (
-              <div className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-xl flex items-start space-x-3 text-xs animate-in fade-in duration-200">
-                <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <p className="font-bold text-rose-900">Failed to parse statement</p>
-                  <p className="leading-relaxed">{error}</p>
-                </div>
-              </div>
-            )}
-
-            {!parsedResult ? (
-              <div className="space-y-8">
-                <div className="text-center max-w-2xl mx-auto space-y-2 pt-2 sm:pt-4">
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                    AI Credit Card & Bank Statement Parser
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Upload your PDF statements or pick a sample statement. Intelligently extracts transaction line items, merges split descriptions, and converts them directly into a clean Excel (.xlsx) file.
-                  </p>
-                </div>
-
-                {/* Upload Area */}
-                <UploadZone
-                  onParse={handleParseStatement}
-                  isLoading={isLoading}
-                  loadingStep={loadingStep}
-                />
-
-                {/* Feature Highlights Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto pt-4 text-xs">
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-1.5">
-                    <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-indigo-600" />
-                      Multi-Line Description Merging
-                    </div>
-                    <p className="text-slate-500 leading-relaxed">
-                      Banks often split descriptions across multiple rows. AI merges them into a clean vendor name instead of breaking table rows.
-                    </p>
-                  </div>
-
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-1.5">
-                    <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-indigo-600" />
-                      Bank & Credit Card Agnostic
-                    </div>
-                    <p className="text-slate-500 leading-relaxed">
-                      Handles Chase, Amex, Wells Fargo, BoA, Citi, Apple Card, and local credit unions without manual regex templating.
-                    </p>
-                  </div>
-
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-1.5">
-                    <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                      <FileSpreadsheet className="w-4 h-4 text-indigo-600" />
-                      Standardized Excel Export
-                    </div>
-                    <p className="text-slate-500 leading-relaxed">
-                      Generates an .xlsx file with standardized YYYY-MM-DD dates, positive charges, negative payments, and category tags.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              /* View 2: Results & Interactive Table */
-              <div className="space-y-6 animate-in fade-in duration-300">
-                {/* Action Toolbar */}
-                <ExportToolbar
-                  result={parsedResult}
-                  transactions={transactions}
-                  onOpenRawTextModal={() => setShowRawModal(true)}
-                />
-
-                {/* Placement 2: Post-Conversion AdSense Banner (High Engagement) */}
-                <AdBanner
-                  slotId="4005006000"
-                  format="horizontal"
-                  fallbackText="AdSense Post-Conversion Banner • High conversion area above transaction metrics & Excel table."
-                />
-
-                {/* Statement Summary Card */}
-                {currentSummary && (
-                  <StatementSummaryCard
-                    summary={currentSummary}
-                    institutionName={parsedResult.institutionName}
-                    accountType={parsedResult.accountType}
-                    accountNumberLast4={parsedResult.accountNumberLast4}
-                    transactionCount={transactions.length}
-                    processingTimeMs={parsedResult.processingTimeMs}
-                    modelUsed={parsedResult.modelUsed}
-                  />
-                )}
-
-                {/* Analytics Breakdown */}
-                <AnalyticsCharts
-                  transactions={transactions}
-                  currency={parsedResult.currency}
-                />
-
-                {/* Interactive Data Table */}
-                <TransactionTable
-                  transactions={transactions}
-                  onUpdateTransactions={setTransactions}
-                  currency={parsedResult.currency}
-                />
-              </div>
-            )}
-          </>
+          /* View 3: Dedicated Long-Tail SEO Landing Page */
+          <SeoLandingPage
+            config={currentSeoConfig}
+            onParse={handleParseStatement}
+            isLoading={isLoading}
+            loadingStep={loadingStep}
+            onNavigate={handleNavigate}
+          />
         )}
 
         {/* Placement 3: Bottom AdSense Banner */}
         <AdBanner
           slotId="7008009000"
           format="horizontal"
-          fallbackText="Bottom Leaderboard Banner • Placed before the FAQ & guide section."
+          fallbackText="Bottom Leaderboard Banner • Placed before footer links."
         />
-
-        {/* Rich SEO Content & FAQ Section (Essential for Google AdSense Approval) */}
-        <SeoContentSection />
       </main>
 
-      {/* Site Footer with Legal, Disclosures, & Navigation Links */}
+      {/* Site Footer with Legal, Disclosures, & Long-Tail Links */}
       <Footer
         onOpenLegalModal={(type) => setActiveLegalModal(type)}
-        activeMode={currentMode === 'pdf-to-word' ? 'word' : 'statement'}
-        onSelectMode={(mode) => {
-          setCurrentMode(mode === 'word' ? 'pdf-to-word' : 'statement');
-          setError(null);
-        }}
+        activePath={currentPath}
+        onNavigate={handleNavigate}
       />
 
       {/* Raw Text Modal */}
@@ -282,5 +268,6 @@ export default function App() {
     </div>
   );
 }
+
 
 
