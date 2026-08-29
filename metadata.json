@@ -1,0 +1,6 @@
+{
+  "name": "Free PDF to Word or Excel Converter",
+  "description": "Free online AI tool to convert PDF bank & credit card statements to Excel (.xlsx) and PDF documents, reports, and contracts to Microsoft Word (.docx).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
