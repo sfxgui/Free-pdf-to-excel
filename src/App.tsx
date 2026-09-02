@@ -30,13 +30,33 @@ export default function App() {
   const [loadingStep, setLoadingStep] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [showRawModal, setShowRawModal] = useState(false);
-  const [activeLegalModal, setActiveLegalModal] = useState<LegalModalType>(null);
+  const [activeLegalModal, setActiveLegalModal] = useState<LegalModalType>(() => {
+    if (typeof window !== 'undefined') {
+      const path = window.location.pathname;
+      if (path === '/privacy-policy' || path === '/privacy') return 'privacy';
+      if (path === '/terms-of-service' || path === '/terms') return 'terms';
+      if (path === '/about') return 'about';
+      if (path === '/contact') return 'contact';
+    }
+    return null;
+  });
 
-  // Sync browser popstate (back/forward button)
+  // Sync browser popstate (back/forward button) and direct URL handling
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname;
-      setCurrentPath(path && path !== '/' ? path : '/bank-statement-pdf-to-excel');
+      if (path === '/privacy-policy' || path === '/privacy') {
+        setActiveLegalModal('privacy');
+      } else if (path === '/terms-of-service' || path === '/terms') {
+        setActiveLegalModal('terms');
+      } else if (path === '/about') {
+        setActiveLegalModal('about');
+      } else if (path === '/contact') {
+        setActiveLegalModal('contact');
+      } else {
+        setActiveLegalModal(null);
+        setCurrentPath(path && path !== '/' ? path : '/bank-statement-pdf-to-excel');
+      }
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -248,7 +268,20 @@ export default function App() {
 
       {/* Site Footer with Legal, Disclosures, & Long-Tail Links */}
       <Footer
-        onOpenLegalModal={(type) => setActiveLegalModal(type)}
+        onOpenLegalModal={(type) => {
+          if (type) {
+            const slug =
+              type === 'privacy'
+                ? '/privacy-policy'
+                : type === 'terms'
+                ? '/terms-of-service'
+                : `/${type}`;
+            if (typeof window !== 'undefined') {
+              window.history.pushState({}, '', slug);
+            }
+          }
+          setActiveLegalModal(type);
+        }}
         activePath={currentPath}
         onNavigate={handleNavigate}
       />
@@ -263,7 +296,12 @@ export default function App() {
       {/* Mandatory Legal & Contact Modals (Privacy Policy, Terms of Service, About, Contact) */}
       <LegalModals
         activeModal={activeLegalModal}
-        onClose={() => setActiveLegalModal(null)}
+        onClose={() => {
+          if (typeof window !== 'undefined') {
+            window.history.pushState({}, '', currentPath);
+          }
+          setActiveLegalModal(null);
+        }}
       />
     </div>
   );

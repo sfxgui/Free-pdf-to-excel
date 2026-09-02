@@ -12,7 +12,7 @@ import {
   BorderStyle,
   ShadingType,
 } from 'docx';
-import { DocxElement } from '../types';
+import type { DocxElement } from '../types';
 
 export async function generateDocxBlob(
   title: string,

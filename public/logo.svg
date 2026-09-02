@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4f46e5" />
+      <stop offset="100%" stop-color="#3730a3" />
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.15" />
+    </filter>
+  </defs>
+  
+  <!-- Rounded App Background -->
+  <rect width="512" height="512" rx="112" fill="url(#brandGrad)" />
+  
+  <!-- Inner White Card Background -->
+  <g filter="url(#shadow)">
+    <!-- Sheet / Bank Document Shape -->
+    <rect x="116" y="106" width="280" height="300" rx="32" fill="#ffffff" />
+    
+    <!-- Bank Pillar / Landmark Icon Lines -->
+    <!-- Roof Triangle -->
+    <path d="M 256 150 L 350 195 L 162 195 Z" fill="#4f46e5" />
+    
+    <!-- Architrave -->
+    <rect x="162" y="202" width="188" height="14" rx="4" fill="#4f46e5" />
+    
+    <!-- 4 Pillars -->
+    <rect x="178" y="224" width="20" height="85" rx="5" fill="#4f46e5" />
+    <rect x="225" y="224" width="20" height="85" rx="5" fill="#4f46e5" />
+    <rect x="267" y="224" width="20" height="85" rx="5" fill="#4f46e5" />
+    <rect x="314" y="224" width="20" height="85" rx="5" fill="#4f46e5" />
+    
+    <!-- Base -->
+    <rect x="154" y="316" width="204" height="18" rx="6" fill="#4f46e5" />
+    <rect x="144" y="340" width="224" height="14" rx="5" fill="#4f46e5" />
+    
+    <!-- Spreadsheet Green Badge at bottom right -->
+    <circle cx="360" cy="365" r="48" fill="#10b981" />
+    <!-- Grid inside badge -->
+    <rect x="336" y="341" width="48" height="48" rx="8" fill="#ffffff" fill-opacity="0.2" />
+    <path d="M 336 357 L 384 357 M 336 373 L 384 373 M 352 341 L 352 389 M 368 341 L 368 389" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" />
+  </g>
+</svg>

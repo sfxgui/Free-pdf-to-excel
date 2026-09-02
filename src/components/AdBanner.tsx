@@ -12,7 +12,7 @@ export const AdBanner: React.FC<AdBannerProps> = ({
   slotId = '1234567890',
   format = 'horizontal',
   className = '',
-  adClient = 'ca-pub-XXXXXXXXXXXXXXXX',
+  adClient = 'ca-pub-8373595934625660',
   fallbackText,
 }) => {
   const adRef = useRef<HTMLModElement | null>(null);

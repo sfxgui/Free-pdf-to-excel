@@ -61,7 +61,7 @@ export const Header: React.FC<HeaderProps> = ({
             <div>
               <div className="flex items-center space-x-2">
                 <span className="text-sm sm:text-base md:text-lg font-bold text-slate-900 tracking-tight group-hover:text-indigo-600 transition-colors">
-                  Free PDF Converter
+                  FreePDFtoExcel<span className="text-indigo-600">.org</span>
                 </span>
                 <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                   100% Free

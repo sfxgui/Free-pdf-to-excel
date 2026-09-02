@@ -2,23 +2,40 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect width='18' height='18' x='3' y='3' rx='2'/><path d='M3 9h18'/><path d='M9 21V9'/></svg>" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Free PDF to Word or Excel Converter - AI Document & Statement Converter</title>
-    <meta name="description" content="Free online AI tool to convert PDF bank & credit card statements to Excel (.xlsx) and PDF documents, reports, and contracts to Microsoft Word (.docx)." />
-    <meta name="keywords" content="free pdf to word converter, pdf to excel converter, convert pdf to word docx, bank statement to excel, convert pdf to excel free, credit card statement converter, ai document parser, pdf ocr converter" />
+    <title>FreePDFtoExcel.org - 100% Free PDF to Excel & Bank Statement Converter</title>
+    <meta name="description" content="FreePDFtoExcel.org is a 100% free AI-powered PDF to Excel converter. Convert bank statements, credit card bills, invoices, and scanned documents into clean Excel spreadsheets (.xlsx) with zero paywalls." />
+    <meta name="keywords" content="freepdftoexcel, free pdf to excel, bank statement to excel, convert bank statement pdf to excel free, credit card statement to excel, pdf to xlsx converter, scanned pdf to excel ocr" />
     <meta name="robots" content="index, follow" />
-    <meta property="og:title" content="Free PDF to Word or Excel Converter" />
-    <meta property="og:description" content="Free online AI tool to convert PDF bank & credit card statements to Excel (.xlsx) and PDF documents, reports, and contracts to Microsoft Word (.docx)." />
+    
+    <!-- OpenGraph Tags -->
+    <meta property="og:title" content="FreePDFtoExcel.org - Free PDF to Excel Converter" />
+    <meta property="og:description" content="Convert PDF bank statements, credit cards, invoices, and scanned papers to Excel (.xlsx). 100% free with zero paywalls or registration." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Free PDF to Word or Excel Converter" />
+    <meta name="twitter:title" content="FreePDFtoExcel.org - Free PDF to Excel Converter" />
     <meta name="twitter:description" content="Convert PDF statements to Excel (.xlsx) & PDF documents to Word (.docx) with AI precision for free." />
 
-    <!-- Google AdSense Client Script
-         REPLACE "ca-pub-XXXXXXXXXXXXXXXX" with your approved publisher ID after account approval. -->
+    <!-- Prevent browser extension property collisions (e.g. multiple crypto wallets trying to define window.ethereum) -->
+    <script>
+      window.addEventListener('error', function(event) {
+        if (event && event.message && (
+          event.message.includes('Cannot redefine property: ethereum') ||
+          event.message.includes('ethereum') ||
+          event.message.includes('MetaMask')
+        )) {
+          event.stopImmediatePropagation();
+          event.preventDefault();
+          return true;
+        }
+      }, true);
+    </script>
+
+    <!-- Google AdSense Official Script -->
     <script
       async
-      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX"
+      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8373595934625660"
       crossorigin="anonymous"
     ></script>
 
@@ -27,7 +44,7 @@
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
-      "name": "Free PDF to Word or Excel Converter",
+      "name": "FreePDFtoExcel.org",
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "All",
       "offers": {

@@ -12,6 +12,7 @@ import {
   Key,
 } from 'lucide-react';
 import { ParseOptions } from '../types';
+import { extractTextFromPdfFile } from '../utils/pdfExtractor';
 
 interface UploadZoneProps {
   onParse: (
@@ -36,7 +37,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
   defaultPrompt,
 }) => {
   const [activeTab, setActiveTab] = useState<'upload' | 'paste'>('upload');
-  const [selectedFile, setSelectedFile] = useState<{ file: File; base64: string } | null>(null);
+  const [selectedFile, setSelectedFile] = useState<{ file: File; base64: string; extractedText?: string } | null>(null);
   const [pastedText, setPastedText] = useState('');
   const [dragActive, setDragActive] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -87,12 +88,21 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
       }
     }
 
-    // Standard PDF reader
+    // Standard PDF & Document reader
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       const result = event.target?.result as string;
       const base64 = result.split(',')[1];
-      setSelectedFile({ file, base64 });
+      
+      let extractedText: string | undefined = undefined;
+      if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+        try {
+          extractedText = await extractTextFromPdfFile(file);
+        } catch (e) {
+          console.warn('PDF text extraction error:', e);
+        }
+      }
+      setSelectedFile({ file, base64, extractedText });
     };
     reader.onerror = () => {
       setValidationError('Failed to read the file. Please try again.');
@@ -178,6 +188,7 @@ export const UploadZone: React.FC<UploadZoneProps> = ({
           base64: selectedFile.base64,
           mimeType: selectedFile.file.type || 'application/pdf',
           fileName: selectedFile.file.name,
+          rawText: selectedFile.extractedText || undefined,
         },
         options
       );
